@@ -4,7 +4,9 @@
 
 package com.auth0.client.mgmt.core;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -16,7 +18,7 @@ import java.util.stream.StreamSupport;
 public class SyncPagingIterable<T> extends SyncPage<T> implements Iterable<T> {
 
     public SyncPagingIterable(boolean hasNext, List<T> items, Object response, Supplier<? extends SyncPage<T>> getNext) {
-        super(hasNext, items, response, getNext);
+        super(hasNext, items == null ? Collections.emptyList() : items, response, getNext);
     }
 
     public SyncPagingIterable(boolean hasNext, Optional<List<T>> items, Object response, Supplier<? extends SyncPage<T>> getNext) {
@@ -25,6 +27,21 @@ public class SyncPagingIterable<T> extends SyncPage<T> implements Iterable<T> {
 
     public Stream<T> streamItems() {
         return StreamSupport.stream(this.spliterator(), false);
+    }
+
+    public static boolean hasMoreOffsetItems(int count, Number total, Number start, Number step, Number defaultStep) {
+        if (count == 0) {
+            return false;
+        }
+        if (total != null && start != null
+                && Double.isFinite(total.doubleValue()) && Double.isFinite(start.doubleValue())
+                && new BigDecimal(start.toString())
+                        .add(BigDecimal.valueOf(count))
+                        .compareTo(new BigDecimal(total.toString())) >= 0) {
+            return false;
+        }
+        Number pageSize = step != null ? step : defaultStep;
+        return pageSize == null || count >= pageSize.doubleValue();
     }
 
     @Override

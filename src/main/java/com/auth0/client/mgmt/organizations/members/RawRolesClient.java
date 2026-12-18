@@ -33,8 +33,10 @@ import java.lang.Integer;
 import java.lang.Object;
 import java.lang.String;
 import java.lang.Void;
+import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 import okhttp3.Headers;
 import okhttp3.HttpUrl;
 import okhttp3.OkHttpClient;
@@ -121,7 +123,7 @@ public class RawRolesClient {
           int newPageNumber = request.getPage().map((Integer page) -> page + 1).orElse(1);
           ListOrganizationMemberRolesRequestParameters nextRequest = ListOrganizationMemberRolesRequestParameters.builder().from(request).page(newPageNumber).build();
           List<Role> result = parsedResponse.getRoles().orElse(Collections.emptyList());
-          return new ManagementApiHttpResponse<>(new SyncPagingIterable<Role>(!result.isEmpty(), result, parsedResponse, () -> list(id, userId, nextRequest, requestOptions).body()), response);
+          return new ManagementApiHttpResponse<>(new SyncPagingIterable<Role>(SyncPagingIterable.hasMoreOffsetItems(result.size(), Optional.ofNullable(parsedResponse).map(value -> value.getTotal()).flatMap(value -> value).orElse(null), Optional.ofNullable(parsedResponse).map(value -> value.getStart()).flatMap(value -> value).orElse(null), Optional.ofNullable(request).map(value -> value.getPerPage()).flatMap(value -> value.toOptional()).orElse(null), new BigDecimal("50")), result, parsedResponse, () -> list(id, userId, nextRequest, requestOptions).body()), response);
         }
         try {
           switch (response.code()) {
